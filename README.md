@@ -15,71 +15,94 @@ The `fiat` directory contains the constant-time backend of the M-511 package, ge
 ## Usage
 
 ```go
+// SPDX-License-Identifier: ISC
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"log"
 
-	// Original:
-	m511 "github.com/pedroalbanese/m511"
-	// Para Fiat, substitua pelo:
-	// "github.com/pedroalbanese/m511/fiat"
+	m511 "github.com/pedroalbanese/m511/fiat"
 )
 
 func main() {
+	// Initialize the M-511 curve.
 	curve := m511.M511()
+	fmt.Println("Curve:", curve.Name)
 
-	// Gerar chave
-	priv, pub, err := m511.GenerateKey()
+	// Generate Alice's key pair.
+	alicePriv, alicePub, err := m511.GenerateKey()
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal("Alice key generation failed:", err)
 	}
 
-	// Exibir chave pública
-	fmt.Printf("Curve: %s\n", curve.Name)
-	fmt.Printf("Public key: %s\n", pub.Hex())
-
-	// Serializar e recuperar chave pública
-	encoded := pub.Marshal()
-
-	decoded, err := m511.UnmarshalPublicKey(encoded)
+	// Generate Bob's key pair.
+	bobPriv, bobPub, err := m511.GenerateKey()
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal("Bob key generation failed:", err)
 	}
 
-	fmt.Println("Public key valid:", pub.Equal(decoded))
+	fmt.Println("Alice public key:", alicePub.Hex())
+	fmt.Println("Bob public key:", bobPub.Hex())
 
-	// Gerar outra chave e calcular ECDH
-	priv2, pub2, err := m511.GenerateKey()
+	// Serialize and deserialize Alice's public key.
+	encodedPub := alicePub.Marshal()
+
+	decodedPub, err := m511.UnmarshalPublicKey(encodedPub)
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal("Public key parsing failed:", err)
 	}
 
-	secret1, err := priv.ECDH(pub2)
+	fmt.Println("Public key serialization:", alicePub.Equal(decodedPub))
+
+	// Perform ECDH key exchange.
+	secret1, err := alicePriv.ECDH(bobPub)
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal("Alice ECDH failed:", err)
 	}
 
-	secret2, err := priv2.ECDH(pub)
+	secret2, err := bobPriv.ECDH(alicePub)
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal("Bob ECDH failed:", err)
 	}
 
-	fmt.Printf("ECDH iguais: %t\n", fmt.Sprintf("%x", secret1) == fmt.Sprintf("%x", secret2))
+	// Compare shared secrets.
+	// Converting to hexadecimal supports both []byte and [64]byte.
+	equal := fmt.Sprintf("%x", secret1) == fmt.Sprintf("%x", secret2)
 
-	// Serializar chave privada em PKCS#8
-	privateDER, err := priv.MarshalPKCS8PrivateKey()
+	fmt.Println("ECDH shared secrets match:", equal)
+
+	// Export Alice's private key in PKCS#8 format.
+	privateDER, err := alicePriv.MarshalPKCS8PrivateKey()
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal("Private key export failed:", err)
 	}
 
+	// Parse the PKCS#8 private key.
 	_, err = m511.ParsePKCS8PrivateKey(privateDER)
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal("Private key parsing failed:", err)
 	}
 
-	fmt.Println("PKCS#8 successful")
+	fmt.Println("PKCS#8 serialization: OK")
+
+	// Export Alice's public key in PKIX format.
+	publicDER, err := alicePub.MarshalPKIXPublicKey()
+	if err != nil {
+		log.Fatal("Public key export failed:", err)
+	}
+
+	// Parse the PKIX public key.
+	_, err = m511.ParsePKIXPublicKey(publicDER)
+	if err != nil {
+		log.Fatal("Public key parsing failed:", err)
+	}
+
+	fmt.Println("PKIX serialization: OK")
+
+	// Verify that the serialized public key matches the original.
+	fmt.Println("Public key round-trip:", bytes.Equal(encodedPub, decodedPub.Marshal()))
 }
 ```
 
