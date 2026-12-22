@@ -1,23 +1,24 @@
+
 // SPDX-License-Identifier: ISC
 //
 // Copyright (c) 2026 Pedro F. Albanese
 //
-// Package m511 implementa ECDH sobre a curva de Montgomery M-511,
-// com API compatível com o pacote e521 do EDGETk.
+// Package m511 implements ECDH over the M-511 Montgomery curve,
+// with an API compatible with the EDGETk e521 package.
 //
-// Referência:
+// References:
 //   - Diego F. Aranha, Paulo S. L. M. Barreto, Geovandro C. C. F. Pereira,
 //     Jefferson Ricardini, "A note on high-security general-purpose
 //     elliptic curves", 2013. https://eprint.iacr.org/2013/647
 //   - https://std.neuromancer.sk/other/M-511
-//   - RFC 7748 (Curve25519/Curve448) — modelo para a escada de Montgomery
+//   - RFC 7748 (Curve25519/Curve448) — model for the Montgomery ladder
 //
-// AVISO DE SEGURANÇA:
+// SECURITY WARNING:
 //
-//   Esta implementação usa math/big para a aritmética de campo, que NÃO é
-//   constant-time. Ela é vulnerável a ataques de temporização (timing
-//   attacks) e de canal lateral. NÃO use em produção sem antes substituir
-//   a aritmética de campo por uma implementação constant-time.
+//   This implementation uses math/big for field arithmetic, which is NOT
+//   constant-time. It is vulnerable to timing attacks and side-channel
+//   attacks. DO NOT use in production without first replacing the field
+//   arithmetic with a constant-time implementation.
 package m511
 
 import (
@@ -33,7 +34,7 @@ import (
 )
 
 // -----------------------------------------------------------------------------
-// Parâmetros
+// Parameters
 // -----------------------------------------------------------------------------
 
 var (
@@ -82,7 +83,7 @@ func M511() *Curve {
 	return curve
 }
 
-// Params retorna os parâmetros no formato elliptic.CurveParams.
+// Params returns the parameters in elliptic.CurveParams format.
 func (curve *Curve) Params() *elliptic.CurveParams {
 	return &elliptic.CurveParams{
 		P:       new(big.Int).Set(curve.P),
@@ -96,7 +97,7 @@ func (curve *Curve) Params() *elliptic.CurveParams {
 }
 
 // -----------------------------------------------------------------------------
-// Tipos
+// Types
 // -----------------------------------------------------------------------------
 
 type Point struct {
@@ -114,7 +115,7 @@ type PrivateKey struct {
 }
 
 // -----------------------------------------------------------------------------
-// Geração de chaves
+// Key generation
 // -----------------------------------------------------------------------------
 
 func GenerateKey() (*PrivateKey, *PublicKey, error) {
@@ -156,7 +157,7 @@ func (priv *PrivateKey) GetPublic() *PublicKey {
 	return priv.Public()
 }
 
-// NewPublicKey cria uma nova chave pública a partir de coordenadas.
+// NewPublicKey creates a new public key from coordinates.
 func NewPublicKey(x, y *big.Int) *PublicKey {
 	return &PublicKey{
 		Point: Point{X: x, Y: y},
@@ -170,7 +171,7 @@ func NewPublicKey(x, y *big.Int) *PublicKey {
 
 func (priv *PrivateKey) ECDH(pub *PublicKey) ([]byte, error) {
 	if pub == nil || pub.X == nil {
-		return nil, errors.New("m511: chave pública inválida")
+		return nil, errors.New("m511: invalid public key")
 	}
 	curve := priv.Curve
 	if curve == nil {
@@ -178,20 +179,20 @@ func (priv *PrivateKey) ECDH(pub *PublicKey) ([]byte, error) {
 		priv.Curve = curve
 	}
 	if pub.X.Sign() < 0 || pub.X.Cmp(curve.P) >= 0 {
-		return nil, errors.New("m511: coordenada x fora do corpo")
+		return nil, errors.New("m511: x-coordinate out of field range")
 	}
 	if !curve.IsOnCurve(pub.X) {
-		return nil, errors.New("m511: ponto não está na curva")
+		return nil, errors.New("m511: point is not on the curve")
 	}
 	shared := montgomeryLadder(curve, pub.X, priv.D)
 	if shared.Sign() == 0 {
-		return nil, errors.New("m511: segredo compartilhado é o ponto no infinito")
+		return nil, errors.New("m511: shared secret is the point at infinity")
 	}
 	return bigToFixedBytes(shared, 64), nil
 }
 
 // -----------------------------------------------------------------------------
-// Validação e recuperação de Y
+// Validation and Y recovery
 // -----------------------------------------------------------------------------
 
 func (curve *Curve) IsOnCurve(x *big.Int) bool {
@@ -241,12 +242,12 @@ func (curve *Curve) recoverY(x *big.Int) *big.Int {
 	return y
 }
 
-// CompressPoint comprime um ponto em 64 bytes (apenas X).
+// CompressPoint compresses a point into 64 bytes (X only).
 func (curve *Curve) CompressPoint(x, y *big.Int) []byte {
 	return bigToFixedBytes(x, 64)
 }
 
-// DecompressPoint descomprime 64 bytes em (x, y).
+// DecompressPoint decompresses 64 bytes into (x, y).
 func (curve *Curve) DecompressPoint(data []byte) (*big.Int, *big.Int) {
 	if len(data) != 64 {
 		return nil, nil
@@ -266,7 +267,7 @@ func (curve *Curve) DecompressPoint(data []byte) (*big.Int, *big.Int) {
 }
 
 // -----------------------------------------------------------------------------
-// Escada de Montgomery
+// Montgomery ladder
 // -----------------------------------------------------------------------------
 
 func montgomeryLadder(curve *Curve, x *big.Int, k *big.Int) *big.Int {
@@ -353,7 +354,7 @@ func montgomeryLadder(curve *Curve, x *big.Int, k *big.Int) *big.Int {
 }
 
 // -----------------------------------------------------------------------------
-// Serialização simples (64 bytes)
+// Simple serialization (64 bytes)
 // -----------------------------------------------------------------------------
 
 func (pub *PublicKey) Marshal() []byte {
@@ -362,12 +363,12 @@ func (pub *PublicKey) Marshal() []byte {
 
 func UnmarshalPublicKey(data []byte) (*PublicKey, error) {
 	if len(data) != 64 {
-		return nil, errors.New("m511: tamanho inválido")
+		return nil, errors.New("m511: invalid length")
 	}
 	curve := M511()
 	x := new(big.Int).SetBytes(data)
 	if x.Cmp(curve.P) >= 0 {
-		return nil, errors.New("m511: coordenada x fora do corpo")
+		return nil, errors.New("m511: x-coordinate out of field range")
 	}
 	y := curve.recoverY(x)
 	return &PublicKey{Point: Point{X: x, Y: y}, Curve: curve}, nil
@@ -379,12 +380,12 @@ func (priv *PrivateKey) MarshalPrivateKey() []byte {
 
 func UnmarshalPrivateKey(data []byte) (*PrivateKey, error) {
 	if len(data) != 64 {
-		return nil, errors.New("m511: tamanho inválido")
+		return nil, errors.New("m511: invalid length")
 	}
 	curve := M511()
 	d := new(big.Int).SetBytes(data)
 	if d.Sign() == 0 || d.Cmp(curve.Order) >= 0 {
-		return nil, errors.New("m511: escalar privado fora do intervalo")
+		return nil, errors.New("m511: private scalar out of range")
 	}
 	return &PrivateKey{D: d, Curve: curve}, nil
 }
@@ -401,7 +402,7 @@ func (pub *PublicKey) Equal(other *PublicKey) bool {
 }
 
 // -----------------------------------------------------------------------------
-// PKCS#8 e PKIX
+// PKCS#8 and PKIX
 // -----------------------------------------------------------------------------
 
 var oidM511 = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 99999, 1, 1}
@@ -429,7 +430,7 @@ func (priv *PrivateKey) MarshalPKCS8PrivateKey() ([]byte, error) {
 		priv.Curve = curve
 	}
 	if priv.D.Sign() <= 0 || priv.D.Cmp(curve.Order) >= 0 {
-		return nil, errors.New("m511: escalar privado fora do intervalo")
+		return nil, errors.New("m511: private scalar out of range")
 	}
 	dBytes := bigToFixedBytes(priv.D, 64)
 	info := pkcs8PrivateKey{
@@ -446,23 +447,23 @@ func (priv *PrivateKey) MarshalPKCS8PrivateKey() ([]byte, error) {
 func ParsePKCS8PrivateKey(der []byte) (*PrivateKey, error) {
 	var info pkcs8PrivateKey
 	if _, err := asn1.Unmarshal(der, &info); err != nil {
-		return nil, fmt.Errorf("m511: falha ao parsear PKCS#8: %w", err)
+		return nil, fmt.Errorf("m511: failed to parse PKCS#8: %w", err)
 	}
 	if !info.PrivateKeyAlgorithm.Algorithm.Equal(oidM511) {
-		return nil, errors.New("m511: OID inválido em PKCS#8")
+		return nil, errors.New("m511: invalid OID in PKCS#8")
 	}
 	if len(info.PrivateKey) != 64 {
-		return nil, fmt.Errorf("m511: tamanho inválido: %d", len(info.PrivateKey))
+		return nil, fmt.Errorf("m511: invalid length: %d", len(info.PrivateKey))
 	}
 	curve := M511()
 	d := new(big.Int).SetBytes(info.PrivateKey)
 	if d.Sign() == 0 || d.Cmp(curve.Order) >= 0 {
-		return nil, errors.New("m511: escalar privado fora do intervalo")
+		return nil, errors.New("m511: private scalar out of range")
 	}
 	return &PrivateKey{D: d, Curve: curve}, nil
 }
 
-// ParsePrivateKey é um alias para ParsePKCS8PrivateKey.
+// ParsePrivateKey is an alias for ParsePKCS8PrivateKey.
 func ParsePrivateKey(der []byte) (*PrivateKey, error) {
 	return ParsePKCS8PrivateKey(der)
 }
@@ -474,13 +475,13 @@ func (pub *PublicKey) MarshalPKIXPublicKey() ([]byte, error) {
 		pub.Curve = curve
 	}
 	if pub.X == nil {
-		return nil, errors.New("m511: chave pública nula")
+		return nil, errors.New("m511: nil public key")
 	}
 	if pub.X.Sign() < 0 || pub.X.Cmp(curve.P) >= 0 {
-		return nil, errors.New("m511: coordenada X fora do corpo")
+		return nil, errors.New("m511: X-coordinate out of field range")
 	}
 	if !curve.IsOnCurve(pub.X) {
-		return nil, errors.New("m511: ponto não está na curva")
+		return nil, errors.New("m511: point is not on the curve")
 	}
 	xBytes := bigToFixedBytes(pub.X, 64)
 	info := pkixPublicKey{
@@ -496,7 +497,7 @@ func (pub *PublicKey) MarshalPKIXPublicKey() ([]byte, error) {
 	return asn1.Marshal(info)
 }
 
-// MarshalPKCS8PublicKey é um alias para MarshalPKIXPublicKey.
+// MarshalPKCS8PublicKey is an alias for MarshalPKIXPublicKey.
 func (pub *PublicKey) MarshalPKCS8PublicKey() ([]byte, error) {
 	return pub.MarshalPKIXPublicKey()
 }
@@ -504,28 +505,28 @@ func (pub *PublicKey) MarshalPKCS8PublicKey() ([]byte, error) {
 func ParsePKIXPublicKey(der []byte) (*PublicKey, error) {
 	var info pkixPublicKey
 	if _, err := asn1.Unmarshal(der, &info); err != nil {
-		return nil, fmt.Errorf("m511: falha ao parsear PKIX: %w", err)
+		return nil, fmt.Errorf("m511: failed to parse PKIX: %w", err)
 	}
 	if !info.Algorithm.Algorithm.Equal(oidM511) {
-		return nil, errors.New("m511: OID inválido em PKIX")
+		return nil, errors.New("m511: invalid OID in PKIX")
 	}
 	if len(info.SubjectPublicKey.Bytes) != 64 {
-		return nil, fmt.Errorf("m511: tamanho inválido: %d", len(info.SubjectPublicKey.Bytes))
+		return nil, fmt.Errorf("m511: invalid length: %d", len(info.SubjectPublicKey.Bytes))
 	}
 	curve := M511()
 	x := new(big.Int).SetBytes(info.SubjectPublicKey.Bytes)
 	if x.Cmp(curve.P) >= 0 {
-		return nil, errors.New("m511: coordenada X fora do corpo")
+		return nil, errors.New("m511: X-coordinate out of field range")
 	}
 	if !curve.IsOnCurve(x) {
-		return nil, errors.New("m511: ponto não está na curva")
+		return nil, errors.New("m511: point is not on the curve")
 	}
 	y := curve.recoverY(x)
 	return &PublicKey{Point: Point{X: x, Y: y}, Curve: curve}, nil
 }
 
 // -----------------------------------------------------------------------------
-// Utilidades
+// Utilities
 // -----------------------------------------------------------------------------
 
 func bigToFixedBytes(x *big.Int, size int) []byte {
