@@ -2,14 +2,12 @@
 package m511
 
 import (
-	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/asn1"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
-	"math/big"
 	"sync"
 )
 
@@ -186,18 +184,6 @@ func initCurve() {
 func M511() *Curve {
 	initOnce.Do(initCurve)
 	return curve
-}
-
-func (curve *Curve) Params() *elliptic.CurveParams {
-	return &elliptic.CurveParams{
-		P:       new(big.Int).SetBytes(curve.P[:]),
-		N:       new(big.Int).SetBytes(curve.Order[:]),
-		B:       big.NewInt(1),
-		Gx:      new(big.Int).SetBytes(curve.Gx[:]),
-		Gy:      big.NewInt(0),
-		BitSize: curve.BitSize,
-		Name:    curve.Name,
-	}
 }
 
 // ============================================================================
@@ -715,8 +701,8 @@ func MontgomeryLadder(curve *Curve, x [64]byte, k [64]byte) [64]byte {
 	return fromMontgomery(&r)
 }
 
-// CompressPoint mantém o formato de compressão da implementação original.
-// A representação consiste exclusivamente nos 64 bytes big-endian de X.
+// CompressPoint mantém o formato original:
+// 64 bytes big-endian contendo exclusivamente X.
 func (curve *Curve) CompressPoint(x, y [64]byte) []byte {
 	out := make([]byte, 64)
 	copy(out, x[:])
