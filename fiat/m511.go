@@ -714,3 +714,11 @@ func MontgomeryLadder(curve *Curve, x [64]byte, k [64]byte) [64]byte {
 	r := montgomeryLadder(xMont, k)
 	return fromMontgomery(&r)
 }
+
+// CompressPoint mantém o formato de compressão da implementação original.
+// A representação consiste exclusivamente nos 64 bytes big-endian de X.
+func (curve *Curve) CompressPoint(x, y [64]byte) []byte {
+	out := make([]byte, 64)
+	copy(out, x[:])
+	return out
+}
