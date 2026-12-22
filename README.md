@@ -1,4 +1,8 @@
-# ECDH sobre a Curva M-511
+# ECDH sobre a Curva M-511 🇧🇷
+[![ISC License](http://img.shields.io/badge/license-ISC-blue.svg)](https://github.com/pedroalbanese/m511/blob/master/LICENSE.md) 
+[![GoDoc](https://godoc.org/github.com/pedroalbanese/m511?status.png)](http://godoc.org/github.com/pedroalbanese/m511)
+[![GitHub release (latest by date)](https://img.shields.io/github/v/release/pedroalbanese/m511)](https://github.com/pedroalbanese/m511/releases)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.23250205-blue.svg)](https://doi.org/10.5281/zenodo.23250205)
 M-511 Montgomery ECDH Function
 
 **M-511** is a 511-bit Montgomery elliptic curve proposed in 2013 by Diego F. Aranha, Paulo S. L. M. Barreto, Geovandro C. C. F. Pereira, and Jefferson Ricardini in *"A note on high-security general-purpose elliptic curves"* ([https://eprint.iacr.org/2013/647](https://eprint.iacr.org/2013/647)), defined over the prime field $\mathbb{F}_p$ with $p = 2^{511} - 187$ and equation $y^2 = x^3 + A x^2 + x \pmod{p}$ where $A = 530438$, offering approximately **256 bits of classical security** against the best known attack (Pollard's rho, with complexity $O(\sqrt{n}) \approx O(2^{256}))$; it is intended for ephemeral Elliptic Curve Diffie-Hellman (**ECDHE**) key agreement, where two parties each generate a private scalar $d \in [1, n-1]$ and a public point $Q = dG$ (with $G = (5, \ldots)$ the generator and $n = 2^{256} \cdot (2^{255} - 765)$ the prime subgroup order), exchange public keys over an insecure channel, and independently compute the shared secret $S = d_A Q_B = d_B Q_A$, using the **Montgomery ladder** for constant-sequence scalar multiplication and **point compression** (64-byte big-endian encoding of the $x$-coordinate only) to halve public key size.
