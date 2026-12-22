@@ -16,7 +16,7 @@
 //
 // This package uses math/big for field and scalar arithmetic, which is NOT
 // constant-time. It is suitable for verification, testing, and interoperability
-// checks, but MUST NOT be used for signing or any operation involving secret
+// checks, but MUST NOT be used for any operation involving secret
 // key material in a timing-sensitive environment.
 //
 // For constant-time operations (signing, key generation, ZKP proving, and
