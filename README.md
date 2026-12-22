@@ -1,4 +1,4 @@
-# ECDH sobre a Curva M-511 🇧🇷
+# M-511 (Curve511187) 🇧🇷
 [![ISC License](http://img.shields.io/badge/license-ISC-blue.svg)](https://github.com/pedroalbanese/m511/blob/master/LICENSE.md) 
 [![GoDoc](https://godoc.org/github.com/pedroalbanese/m511?status.png)](http://godoc.org/github.com/pedroalbanese/m511)
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/pedroalbanese/m511)](https://github.com/pedroalbanese/m511/releases)
