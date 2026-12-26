@@ -1,4 +1,3 @@
-
 // SPDX-License-Identifier: ISC
 //
 // Copyright (c) 2026 Pedro F. Albanese
