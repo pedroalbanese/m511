@@ -193,7 +193,6 @@ func TestLadderD1(t *testing.T) {
 	}
 }
 
-
 func TestLadderD2(t *testing.T) {
 	var d [64]byte
 	d[0] = 2
@@ -529,89 +528,116 @@ func BenchmarkPublicKey(b *testing.B) {
 }
 
 func TestMulSimple(t *testing.T) {
-    var aB, bB [64]uint8
-    aB[63] = 7
-    bB[63] = 3
-    aM := toMontgomery(aB)
-    bM := toMontgomery(bB)
-    t.Logf("aM = %x", aM)
-    t.Logf("bM = %x", bM)
-    prod := montMul(&aM, &bM)
-    prodB := fromMontgomery(&prod)
-    t.Logf("7 * 3 = %x", prodB)
-    t.Logf("7 * 3 (last byte) = %d", prodB[63])
+	var aB, bB [64]uint8
+	aB[63] = 7
+	bB[63] = 3
+	aM := toMontgomery(aB)
+	bM := toMontgomery(bB)
+	t.Logf("aM = %x", aM)
+	t.Logf("bM = %x", bM)
+	prod := montMul(&aM, &bM)
+	prodB := fromMontgomery(&prod)
+	t.Logf("7 * 3 = %x", prodB)
+	t.Logf("7 * 3 (last byte) = %d", prodB[63])
 }
 
 func TestMulOneOne(t *testing.T) {
-    var one m511MontgomeryDomainFieldElement
-    one[0] = 1
-    result := montMul(&one, &one)
-    t.Logf("1 * 1 = %x", result)
-    t.Logf("fromMontgomery(1 * 1) = %x", fromMontgomery(&result))
+	var one m511MontgomeryDomainFieldElement
+	one[0] = 1
+	result := montMul(&one, &one)
+	t.Logf("1 * 1 = %x", result)
+	t.Logf("fromMontgomery(1 * 1) = %x", fromMontgomery(&result))
 }
 
 func TestMulOneOne2(t *testing.T) {
-    var one m511MontgomeryDomainFieldElement
-    one[0] = 1
-    result := montMul(&one, &one)
-    t.Logf("1 * 1 = %x", result)
-    t.Logf("fromMontgomery(1 * 1) = %x", fromMontgomery(&result))
+	var one m511MontgomeryDomainFieldElement
+	one[0] = 1
+	result := montMul(&one, &one)
+	t.Logf("1 * 1 = %x", result)
+	t.Logf("fromMontgomery(1 * 1) = %x", fromMontgomery(&result))
 }
 
 func TestDebugOneMont(t *testing.T) {
-    t.Logf("m511OneMont = %x", m511OneMont)
-    t.Logf("fromMontgomery(m511OneMont) = %x", fromMontgomery(&m511OneMont))
-    
-    p := new(big.Int).SetBytes(pBytes[:])
-    r := new(big.Int).Lsh(big.NewInt(1), 512)
-    r.Mod(r, p)
-    t.Logf("R mod p = %x", r.Bytes())
+	t.Logf("m511OneMont = %x", m511OneMont)
+	t.Logf("fromMontgomery(m511OneMont) = %x", fromMontgomery(&m511OneMont))
+
+	p := new(big.Int).SetBytes(pBytes[:])
+	r := new(big.Int).Lsh(big.NewInt(1), 512)
+	r.Mod(r, p)
+	t.Logf("R mod p = %x", r.Bytes())
 }
 
 func TestDebugR2Mont(t *testing.T) {
-    t.Logf("m511R2Mont = %x", m511R2Mont)
-    t.Logf("fromMontgomery(m511R2Mont) = %x", fromMontgomery(&m511R2Mont))
+	t.Logf("m511R2Mont = %x", m511R2Mont)
+	t.Logf("fromMontgomery(m511R2Mont) = %x", fromMontgomery(&m511R2Mont))
 }
 
 func TestMulR2(t *testing.T) {
-    var oneMont m511MontgomeryDomainFieldElement
-    oneMont[0] = 1
-    result := montMul(&oneMont, &m511R2Mont)
-    t.Logf("1 * R² = %x", result)
-    t.Logf("fromMontgomery(1 * R²) = %x", fromMontgomery(&result))
-    
-    p := new(big.Int).SetBytes(pBytes[:])
-    r := new(big.Int).Lsh(big.NewInt(1), 512)
-    r.Mod(r, p)
-    t.Logf("R mod p = %x", r.Bytes())
+	var oneMont m511MontgomeryDomainFieldElement
+	oneMont[0] = 1
+	result := montMul(&oneMont, &m511R2Mont)
+	t.Logf("1 * R² = %x", result)
+	t.Logf("fromMontgomery(1 * R²) = %x", fromMontgomery(&result))
+
+	p := new(big.Int).SetBytes(pBytes[:])
+	r := new(big.Int).Lsh(big.NewInt(1), 512)
+	r.Mod(r, p)
+	t.Logf("R mod p = %x", r.Bytes())
 }
 
 func TestMulSimple3(t *testing.T) {
-    // m511Mul(R, R) deve ser R (1 em Montgomery)
-    result := montMul(&m511OneMont, &m511OneMont)
-    t.Logf("R * R = %x", result)
-    t.Logf("fromMontgomery(R * R) = %x", fromMontgomery(&result))
+	// m511Mul(R, R) deve ser R (1 em Montgomery)
+	result := montMul(&m511OneMont, &m511OneMont)
+	t.Logf("R * R = %x", result)
+	t.Logf("fromMontgomery(R * R) = %x", fromMontgomery(&result))
 }
 
 func TestDebugFromBytes(t *testing.T) {
-    var oneB [64]uint8
-    oneB[63] = 1
-    var x [8]uint64
-    m511FromBytes(&x, &oneB)
-    t.Logf("m511FromBytes(00...01) = %x", x)
-    
-    var oneLE [64]uint8
-    oneLE[0] = 1
-    var y [8]uint64
-    m511FromBytes(&y, &oneLE)
-    t.Logf("m511FromBytes(01 00...00) = %x", y)
+	var oneB [64]uint8
+	oneB[63] = 1
+	var x [8]uint64
+	m511FromBytes(&x, &oneB)
+	t.Logf("m511FromBytes(00...01) = %x", x)
+
+	var oneLE [64]uint8
+	oneLE[0] = 1
+	var y [8]uint64
+	m511FromBytes(&y, &oneLE)
+	t.Logf("m511FromBytes(01 00...00) = %x", y)
 }
 
 func TestMulKnown(t *testing.T) {
-    var a, b m511MontgomeryDomainFieldElement
-    a[0] = 2
-    b[0] = 3
-    result := montMul(&a, &b)
-    t.Logf("2 * 3 = %x", result)
-    t.Logf("fromMontgomery(2 * 3) = %x", fromMontgomery(&result))
+	var a, b m511MontgomeryDomainFieldElement
+	a[0] = 2
+	b[0] = 3
+	result := montMul(&a, &b)
+	t.Logf("2 * 3 = %x", result)
+	t.Logf("fromMontgomery(2 * 3) = %x", fromMontgomery(&result))
+}
+
+func TestECDHRejectsSmallSubgroup(t *testing.T) {
+	// Pontos de ordem 2, 4, 8 na curva M-511
+	// (ex.: x = 0 é o ponto de ordem 2; x = ±1 são ordem 4; etc.)
+	curve := M511()
+	priv, _, err := GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// x = 0 → ponto de ordem 2 (y = 0)
+	var xZero [64]byte
+	pub := &PublicKey{Point: Point{X: xZero, Y: xZero}, Curve: curve}
+	if _, err := priv.ECDH(pub); err == nil {
+		t.Error("ECDH accepted a small-subgroup point (x = 0)")
+	}
+
+	// x = 1 → ponto de ordem 4 (verificar)
+	var xOne [64]byte
+	xOne[63] = 1
+	if curve.IsOnCurve(xOne) {
+		pub := &PublicKey{Point: Point{X: xOne, Y: xOne}, Curve: curve}
+		if _, err := priv.ECDH(pub); err == nil {
+			t.Error("ECDH accepted a small-subgroup point (x = 1)")
+		}
+	}
 }
