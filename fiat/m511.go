@@ -508,6 +508,12 @@ func NewPublicKey(x, y [64]byte) *PublicKey {
 // ECDH
 // ============================================================================
 
+// ECDH computes the shared secret using cofactor clearing.
+//
+// M-511 has cofactor 8, so the public key may contain a small-subgroup
+// component. We apply cofactor clearing (Q' = 8Q) before the scalar
+// multiplication, and verify that Q' is not the point at infinity.
+// This prevents small-subgroup attacks.
 func (priv *PrivateKey) ECDH(pub *PublicKey) ([64]byte, error) {
 	var zero [64]byte
 	if pub == nil {
@@ -524,8 +530,20 @@ func (priv *PrivateKey) ECDH(pub *PublicKey) ([64]byte, error) {
 	if !curve.IsOnCurve(pub.X) {
 		return zero, errors.New("m511: point is not on the curve")
 	}
+
+	// Cofactor clearing: Q' = 8 * Q
+	// 8 in big-endian puro: last byte = 0x08
+	cofactor := [64]byte{63: 8}
 	xMont := toMontgomery(pub.X)
-	sharedMont := montgomeryLadder(xMont, priv.D)
+	xClearedMont := montgomeryLadder(xMont, cofactor)
+	xCleared := fromMontgomery(&xClearedMont)
+	if bytesIsZero(xCleared) {
+		return zero, errors.New("m511: public key is a small-subgroup point")
+	}
+
+	// Now compute the shared secret with the cleared point.
+	xClearedMont = toMontgomery(xCleared)
+	sharedMont := montgomeryLadder(xClearedMont, priv.D)
 	shared := fromMontgomery(&sharedMont)
 	if bytesIsZero(shared) {
 		return zero, errors.New("m511: shared secret is the point at infinity")
@@ -546,15 +564,14 @@ func (curve *Curve) IsOnCurve(x [64]byte) bool {
 }
 
 func (curve *Curve) IsInSubgroup(x [64]byte) bool {
-    if !curve.IsOnCurve(x) {
-        return false
-    }
-
-    xMont := toMontgomery(x)
-    resultMont := montgomeryLadder(xMont, fullOrderBytes)
-    result := fromMontgomery(&resultMont)
-
-    return bytesIsZero(result)
+	if !curve.IsOnCurve(x) {
+		return false
+	}
+	xMont := toMontgomery(x)
+	// n * Q = O
+	resultMont := montgomeryLadder(xMont, orderBytes)
+	result := fromMontgomery(&resultMont)
+	return bytesIsZero(result)
 }
 
 func (curve *Curve) recoverY(x [64]byte) ([64]byte, bool) {
